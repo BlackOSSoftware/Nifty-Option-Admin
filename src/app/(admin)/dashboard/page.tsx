@@ -17,7 +17,7 @@ export default function DashboardPage() {
   const activePlans = (plansData?.plans ?? []).filter((p) => p.status === "active").slice(0, 5);
 
   return (
-    <div className="space-y-6 overflow-x-hidden">
+    <div className="space-y-6">
       <PageHeader
         title="Dashboard"
         subtitle="Platform overview and key metrics"
@@ -114,46 +114,46 @@ export default function DashboardPage() {
               </Table>
             </Card>
 
-            <div className="space-y-4">
-              <Card className="p-5">
+            <div className="space-y-3 sm:space-y-4">
+              <Card className="p-4 sm:p-5">
                 <div className="flex items-center gap-3">
-                  <span className="grid size-10 place-items-center rounded-xl bg-success/12 text-success">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-success/12 text-success">
                     <TrendingUp className="size-5" aria-hidden />
                   </span>
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <p className="text-xs text-muted">New this week</p>
-                    <p className="text-xl font-bold">{d.users.newThisWeek}</p>
+                    <p className="text-lg sm:text-xl font-bold">{d.users.newThisWeek}</p>
                   </div>
                 </div>
-                <p className="mt-3 text-xs text-muted">Signups in the last 7 days</p>
+                <p className="mt-2 sm:mt-3 text-xs text-muted">Signups in the last 7 days</p>
               </Card>
 
-              <Card className="p-5">
+              <Card className="p-4 sm:p-5">
                 <div className="flex items-center gap-3">
-                  <span className="grid size-10 place-items-center rounded-xl bg-warning/12 text-warning">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-warning/12 text-warning">
                     <BadgePercent className="size-5" aria-hidden />
                   </span>
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <p className="text-xs text-muted">Active coupons</p>
-                    <p className="text-xl font-bold">{d.coupons.active}</p>
+                    <p className="text-lg sm:text-xl font-bold">{d.coupons.active}</p>
                   </div>
                 </div>
-                <Link href="/coupons" className="mt-3 inline-block text-xs font-medium text-primary hover:underline">
+                <Link href="/coupons" className="mt-2 sm:mt-3 inline-block text-xs font-medium text-primary hover:underline">
                   Manage coupons →
                 </Link>
               </Card>
 
-              <Card className="p-5">
+              <Card className="p-4 sm:p-5">
                 <div className="flex items-center gap-3">
-                  <span className="grid size-10 place-items-center rounded-xl bg-info/12 text-info">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-info/12 text-info">
                     <UserX className="size-5" aria-hidden />
                   </span>
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <p className="text-xs text-muted">Inactive users</p>
-                    <p className="text-xl font-bold">{d.users.inactive}</p>
+                    <p className="text-lg sm:text-xl font-bold">{d.users.inactive}</p>
                   </div>
                 </div>
-                <Link href="/users" className="mt-3 inline-block text-xs font-medium text-primary hover:underline">
+                <Link href="/users" className="mt-2 sm:mt-3 inline-block text-xs font-medium text-primary hover:underline">
                   Review users →
                 </Link>
               </Card>

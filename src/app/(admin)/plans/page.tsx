@@ -1,18 +1,24 @@
 "use client";
 
-import { Check, Crown, Pencil, Plus, Power, Sparkles, Trash2, Users, X } from "lucide-react";
+import { Check, Crown, Loader2, Pencil, Plus, Power, Sparkles, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Pagination } from "@/components/ui/pagination";
 import { Badge, Button, Card, EmptyState, Field, Input, Modal, PageHeader, Select, Textarea } from "@/components/ui/primitives";
-import { MOCK_PLANS, MOCK_USERS } from "@/lib/mock-data";
-import type { Plan } from "@/lib/types";
+import {
+  useCreatePlanMutation,
+  useDeletePlanMutation,
+  useGetPlansQuery,
+  useSetPlanStatusMutation,
+  useUpdatePlanMutation,
+  type AdminPlan,
+} from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-type PlanForm = { title: string; description: string; points: string; price: string; durationDays: string };
+type PlanForm = { title: string; description: string; features: string; price: string; durationDays: string };
 
 const PAGE_SIZE = 6;
 
-const emptyForm: PlanForm = { title: "", description: "", points: "", price: "", durationDays: "30" };
+const emptyForm: PlanForm = { title: "", description: "", features: "", price: "", durationDays: "30" };
 
 const DURATION_LABELS: Record<string, string> = {
   "7": "week",
@@ -23,75 +29,97 @@ const DURATION_LABELS: Record<string, string> = {
   "365": "year",
 };
 
+function apiError(err: unknown): string {
+  const e = err as { data?: { error?: { message?: string } }; error?: string };
+  return e?.data?.error?.message ?? e?.error ?? "Something went wrong";
+}
+
 export default function PlansPage() {
-  const [plans, setPlans] = useState(MOCK_PLANS);
+  const { data, isLoading, isFetching } = useGetPlansQuery(undefined, { refetchOnMountOrArgChange: true });
+  const [createPlan, { isLoading: creating }] = useCreatePlanMutation();
+  const [updatePlan, { isLoading: updating }] = useUpdatePlanMutation();
+  const [setPlanStatus, { isLoading: statusLoading }] = useSetPlanStatusMutation();
+  const [deletePlanApi, { isLoading: deleting }] = useDeletePlanMutation();
+
+  const plans = useMemo(() => data?.plans ?? [], [data]);
+
   const [modalOpen, setModalOpen] = useState(false);
-  const [editing, setEditing] = useState<Plan | null>(null);
+  const [editing, setEditing] = useState<AdminPlan | null>(null);
   const [form, setForm] = useState<PlanForm>(emptyForm);
-  const [deletePlan, setDeletePlan] = useState<Plan | null>(null);
+  const [deletePlan, setDeletePlan] = useState<AdminPlan | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
 
   function openCreate() {
     setEditing(null);
     setForm(emptyForm);
+    setFormError(null);
     setModalOpen(true);
   }
 
-  function openEdit(plan: Plan) {
+  function openEdit(plan: AdminPlan) {
     setEditing(plan);
     setForm({
       title: plan.title,
-      description: plan.description,
-      points: plan.points.join("\n"),
+      description: plan.description ?? "",
+      features: plan.features.join("\n"),
       price: String(plan.price),
       durationDays: String(plan.durationDays),
     });
+    setFormError(null);
     setModalOpen(true);
   }
 
-  function onSubmit(e: FormEvent) {
+  async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    const points = form.points.split("\n").map((p) => p.trim()).filter(Boolean);
+    setFormError(null);
+    const features = form.features.split("\n").map((f) => f.trim()).filter(Boolean);
     const payload = {
       title: form.title.trim(),
-      description: form.description.trim(),
-      points,
+      description: form.description.trim() || null,
       price: Number(form.price) || 0,
       durationDays: Number(form.durationDays) || 30,
+      features,
     };
-    if (editing) {
-      setPlans((prev) => prev.map((p) => (p.id === editing.id ? { ...p, ...payload } : p)));
-    } else {
-      setPlans((prev) => [
-        { ...payload, id: `plan-${Date.now()}`, status: "active" as const, createdAt: new Date().toISOString() },
-        ...prev,
-      ]);
+    try {
+      if (editing) {
+        await updatePlan({ id: editing.id, ...payload }).unwrap();
+      } else {
+        await createPlan(payload).unwrap();
+      }
+      setModalOpen(false);
+    } catch (err) {
+      setFormError(apiError(err));
     }
-    setModalOpen(false);
+  }
+
+  async function toggleStatus(plan: AdminPlan) {
+    try {
+      await setPlanStatus({ id: plan.id, status: plan.status === "active" ? "inactive" : "active" }).unwrap();
+    } catch (err) {
+      alert(apiError(err));
+    }
+  }
+
+  async function onDelete() {
+    if (!deletePlan) return;
+    try {
+      await deletePlanApi(deletePlan.id).unwrap();
+      setDeletePlan(null);
+    } catch (err) {
+      alert(apiError(err));
+    }
   }
 
   const totalPages = Math.max(1, Math.ceil(plans.length / PAGE_SIZE));
   const paged = useMemo(() => plans.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), [plans, page]);
 
-  useEffect(() => {
-    setPage(1);
-  }, [plans.length]);
+  useEffect(() => setPage(1), [plans.length]);
 
-  function toggleStatus(plan: Plan) {
-    setPlans((prev) => prev.map((p) => (p.id === plan.id ? { ...p, status: p.status === "active" ? "inactive" : "active" } : p)));
-  }
+  // Featured = first active plan (lowest sort order)
+  const featuredId = useMemo(() => plans.find((p) => p.status === "active")?.id ?? null, [plans]);
 
-  // Featured = active plan with most subscribers
-  const featuredId = useMemo(() => {
-    let best: string | null = null;
-    let bestCount = -1;
-    for (const p of plans) {
-      if (p.status !== "active") continue;
-      const count = MOCK_USERS.filter((u) => u.planId === p.id).length;
-      if (count > bestCount) { bestCount = count; best = p.id; }
-    }
-    return best;
-  }, [plans]);
+  const busy = creating || updating || statusLoading || deleting;
 
   return (
     <div className="space-y-6">
@@ -105,14 +133,17 @@ export default function PlansPage() {
         }
       />
 
-      {plans.length === 0 ? (
+      {isLoading ? (
+        <div className="grid place-items-center py-24">
+          <Loader2 className="size-6 animate-spin text-muted" aria-label="Loading plans" />
+        </div>
+      ) : plans.length === 0 ? (
         <Card>
           <EmptyState icon={Pencil} title="No plans yet" hint="Create your first subscription plan." />
         </Card>
       ) : (
         <div className="stagger grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {paged.map((plan) => {
-            const subscribers = MOCK_USERS.filter((u) => u.planId === plan.id).length;
             const featured = plan.id === featuredId && plan.status === "active";
             const inactive = plan.status === "inactive";
             const durationLabel = DURATION_LABELS[String(plan.durationDays)] ?? `${plan.durationDays} days`;
@@ -128,12 +159,10 @@ export default function PlansPage() {
                   inactive && "opacity-60 saturate-50",
                 )}
               >
-                {/* Featured glow */}
                 {featured && (
                   <div className="pointer-events-none absolute -top-24 left-1/2 h-48 w-72 -translate-x-1/2 rounded-full bg-primary/25 blur-[80px]" aria-hidden />
                 )}
 
-                {/* Top accent bar */}
                 <div
                   className={cn(
                     "h-1 w-full",
@@ -145,7 +174,6 @@ export default function PlansPage() {
                 />
 
                 <div className="relative flex flex-1 flex-col p-6">
-                  {/* Header */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -156,14 +184,13 @@ export default function PlansPage() {
                           </span>
                         )}
                       </div>
-                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted">{plan.description}</p>
+                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted">{plan.description ?? "No description"}</p>
                     </div>
                     <Badge tone={inactive ? "muted" : "success"} className="shrink-0">
                       {inactive ? "inactive" : "active"}
                     </Badge>
                   </div>
 
-                  {/* Price */}
                   <div className="mt-5 flex items-end gap-1.5">
                     {plan.price === 0 ? (
                       <span className="bg-gradient-to-r from-success to-primary bg-clip-text text-4xl font-extrabold tracking-tight text-transparent">
@@ -180,9 +207,11 @@ export default function PlansPage() {
                     <span className="pb-1.5 text-xs text-muted">/ {durationLabel}</span>
                   </div>
 
-                  {/* Features */}
                   <ul className="mt-5 flex-1 space-y-2.5">
-                    {plan.points.map((pt) => (
+                    {plan.features.length === 0 && (
+                      <li className="text-xs text-muted">No features listed</li>
+                    )}
+                    {plan.features.map((pt) => (
                       <li key={pt} className="flex items-start gap-2.5 text-[13px] text-muted transition-colors hover:text-foreground">
                         <span
                           className={cn(
@@ -197,27 +226,27 @@ export default function PlansPage() {
                     ))}
                   </ul>
 
-                  {/* Footer */}
                   <div className="mt-6 flex items-center justify-between border-t border-border/70 pt-4">
-                    <span className="inline-flex items-center gap-1.5 text-xs text-muted">
-                      <Users className="size-3.5" aria-hidden />
-                      <span className="font-semibold text-foreground">{subscribers}</span> subscriber{subscribers === 1 ? "" : "s"}
+                    <span className="text-xs text-muted">
+                      Created <span className="font-semibold text-foreground">{new Date(plan.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
                     </span>
                     <div className="flex gap-1">
                       <button
                         type="button"
                         onClick={() => openEdit(plan)}
+                        disabled={busy}
                         aria-label="Edit plan"
-                        className="grid size-8 place-items-center rounded-lg text-muted transition-all hover:bg-primary/12 hover:text-primary"
+                        className="grid size-8 place-items-center rounded-lg text-muted transition-all hover:bg-primary/12 hover:text-primary disabled:opacity-40"
                       >
                         <Pencil className="size-3.5" aria-hidden />
                       </button>
                       <button
                         type="button"
                         onClick={() => toggleStatus(plan)}
+                        disabled={busy}
                         aria-label={plan.status === "active" ? "Deactivate plan" : "Activate plan"}
                         className={cn(
-                          "grid size-8 place-items-center rounded-lg transition-all",
+                          "grid size-8 place-items-center rounded-lg transition-all disabled:opacity-40",
                           plan.status === "active"
                             ? "text-muted hover:bg-warning/12 hover:text-warning"
                             : "text-muted hover:bg-success/12 hover:text-success",
@@ -228,8 +257,9 @@ export default function PlansPage() {
                       <button
                         type="button"
                         onClick={() => setDeletePlan(plan)}
+                        disabled={busy}
                         aria-label="Delete plan"
-                        className="grid size-8 place-items-center rounded-lg text-muted transition-all hover:bg-danger/12 hover:text-danger"
+                        className="grid size-8 place-items-center rounded-lg text-muted transition-all hover:bg-danger/12 hover:text-danger disabled:opacity-40"
                       >
                         <Trash2 className="size-3.5" aria-hidden />
                       </button>
@@ -237,7 +267,6 @@ export default function PlansPage() {
                   </div>
                 </div>
 
-                {/* Hover sparkles on featured */}
                 {featured && (
                   <Sparkles className="pointer-events-none absolute right-5 top-5 size-4 text-primary/50 transition-transform duration-500 group-hover:rotate-12 group-hover:scale-110" aria-hidden />
                 )}
@@ -247,13 +276,18 @@ export default function PlansPage() {
         </div>
       )}
       <Pagination page={page} totalPages={totalPages} totalItems={plans.length} pageSize={PAGE_SIZE} onPageChange={setPage} />
+      {isFetching && !isLoading && (
+        <p className="flex items-center gap-2 text-xs text-muted">
+          <Loader2 className="size-3 animate-spin" aria-hidden /> Refreshing…
+        </p>
+      )}
 
       {/* Create / edit modal */}
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={editing ? "Edit plan" : "Create plan"} subtitle="Configure package details" wide>
         <form onSubmit={onSubmit} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Plan title">
-              <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Pro" required />
+              <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Pro" required minLength={2} />
             </Field>
             <Field label="Price (₹)">
               <Input type="number" min="0" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} placeholder="1499" required />
@@ -273,13 +307,17 @@ export default function PlansPage() {
             <Textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Short summary of this plan" />
           </Field>
           <Field label="Features" hint="One feature per line — shown as checklist on the card">
-            <Textarea rows={5} value={form.points} onChange={(e) => setForm({ ...form, points: e.target.value })} placeholder={"NIFTY option chain OI\nGreeks & IV analysis\nPriority support"} required />
+            <Textarea rows={5} value={form.features} onChange={(e) => setForm({ ...form, features: e.target.value })} placeholder={"NIFTY option chain OI\nGreeks & IV analysis\nPriority support"} />
           </Field>
+          {formError && <p className="rounded-lg bg-danger/10 px-3 py-2 text-xs font-medium text-danger">{formError}</p>}
           <div className="flex justify-end gap-2 pt-1">
             <Button type="button" variant="ghost" onClick={() => setModalOpen(false)}>
               <X className="size-4" aria-hidden /> Cancel
             </Button>
-            <Button type="submit">{editing ? "Save changes" : "Create plan"}</Button>
+            <Button type="submit" disabled={busy}>
+              {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
+              {editing ? "Save changes" : "Create plan"}
+            </Button>
           </div>
         </form>
       </Modal>
@@ -291,14 +329,8 @@ export default function PlansPage() {
         </p>
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setDeletePlan(null)}>Cancel</Button>
-          <Button
-            variant="danger"
-            onClick={() => {
-              if (deletePlan) setPlans((prev) => prev.filter((p) => p.id !== deletePlan.id));
-              setDeletePlan(null);
-            }}
-          >
-            Delete plan
+          <Button variant="danger" onClick={onDelete} disabled={busy}>
+            {busy && <Loader2 className="size-4 animate-spin" aria-hidden />} Delete plan
           </Button>
         </div>
       </Modal>

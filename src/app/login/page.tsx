@@ -1,27 +1,36 @@
 "use client";
 
-import { ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { ADMIN_AUTH_KEY } from "@/components/admin-shell";
 import { Button, Card, Field, Input } from "@/components/ui/primitives";
+import { useLoginMutation } from "@/lib/api";
+import { setSession } from "@/lib/auth";
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [login, { isLoading }] = useLoginMutation();
 
-  function onSubmit(e: FormEvent) {
+  async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    setLoading(true);
-    // Mock auth — UI only. Any credentials work for now.
-    setTimeout(() => {
-      localStorage.setItem(ADMIN_AUTH_KEY, "1");
+    try {
+      const result = await login({ email, password, rememberMe }).unwrap();
+      if (!result.user.isAdmin) {
+        setError("This account doesn't have admin access.");
+        return;
+      }
+      setSession(result.accessToken, result.user);
       router.push("/dashboard");
-    }, 500);
+    } catch (err) {
+      const msg = (err as { data?: { error?: { message?: string } } })?.data?.error?.message;
+      setError(msg ?? "Login failed. Check your credentials.");
+    }
   }
 
   return (
@@ -39,7 +48,7 @@ export default function LoginPage() {
             <ShieldCheck className="size-7" aria-hidden />
           </span>
           <h1 className="text-2xl font-bold tracking-tight">Option Admin</h1>
-          <p className="mt-1.5 text-sm text-muted">Sign in to the admin console</p>
+          <p className="mt-1.5 text-sm text-muted">Sign in with an admin account</p>
         </div>
 
         <Card className="p-6 shadow-2xl shadow-black/20">
@@ -49,34 +58,55 @@ export default function LoginPage() {
                 type="email"
                 required
                 autoComplete="email"
-                placeholder="admin@option.app"
+                placeholder="admin@gmail.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
             </Field>
             <Field label="Password">
-              <Input
-                type="password"
-                required
-                autoComplete="current-password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
+              <div className="relative">
+                <Input
+                  type={showPassword ? "text" : "password"}
+                  required
+                  autoComplete="current-password"
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-md text-muted transition-colors hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+                </button>
+              </div>
             </Field>
+
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-muted">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="size-4 rounded border-border accent-[var(--primary)]"
+              />
+              Keep me signed in for 30 days
+            </label>
 
             {error && (
               <p className="rounded-lg bg-danger/10 px-3 py-2 text-xs font-medium text-danger">{error}</p>
             )}
 
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "Signing in…" : "Sign in"}
+            <Button type="submit" className="w-full" disabled={isLoading}>
+              {isLoading ? "Signing in…" : "Sign in"}
             </Button>
           </form>
         </Card>
 
         <p className="mt-6 text-center text-[11px] text-muted/70">
-          Demo mode — any credentials will sign you in.
+          Admin access only · powered by Nifty API
         </p>
       </div>
     </div>

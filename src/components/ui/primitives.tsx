@@ -1,4 +1,6 @@
 import type { LucideIcon } from "lucide-react";
+import { X } from "lucide-react";
+import { createPortal } from "react-dom";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
@@ -83,36 +85,24 @@ export function Button({
 
 /* ---------------- Form controls ---------------- */
 
+const controlBase =
+  "w-full rounded-xl border border-border bg-surface-2 px-3.5 text-sm text-foreground shadow-[inset_0_1px_2px_rgba(0,0,0,0.15)] placeholder:text-muted/50 transition-all duration-200 hover:border-muted/40 focus:border-primary/60 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/15";
+
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <input
-      className={cn(
-        "h-10 w-full rounded-lg border border-border bg-surface-2/60 px-3 text-sm text-foreground placeholder:text-muted/60 transition-colors focus:border-primary/60 focus:outline-none focus:ring-2 focus:ring-primary/20",
-        className,
-      )}
-      {...props}
-    />
-  );
+  return <input className={cn(controlBase, "h-11", className)} {...props} />;
 }
 
 export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return (
-    <textarea
-      className={cn(
-        "w-full rounded-lg border border-border bg-surface-2/60 px-3 py-2.5 text-sm text-foreground placeholder:text-muted/60 transition-colors focus:border-primary/60 focus:outline-none focus:ring-2 focus:ring-primary/20",
-        className,
-      )}
-      {...props}
-    />
-  );
+  return <textarea className={cn(controlBase, "py-2.5", className)} {...props} />;
 }
 
 export function Select({ className, children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <select
       className={cn(
-        "h-10 w-full appearance-none rounded-lg border border-border bg-surface-2/60 px-3 pr-8 text-sm text-foreground transition-colors focus:border-primary/60 focus:outline-none focus:ring-2 focus:ring-primary/20",
-        "bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%239a93b0%22%20stroke-width%3D%222%22%3E%3Cpath%20d%3D%22m6%209%206%206%206-6%22%2F%3E%3C%2Fsvg%3E')] bg-[position:right_0.75rem_center] bg-no-repeat",
+        controlBase,
+        "h-11 cursor-pointer appearance-none pr-9",
+        "bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%239a93b0%22%20stroke-width%3D%222%22%3E%3Cpath%20d%3D%22m6%209%206%206%206-6%22%2F%3E%3C%2Fsvg%3E')] bg-[position:right_0.8rem_center] bg-no-repeat",
         className,
       )}
       {...props}
@@ -213,34 +203,38 @@ export function Modal({
   wide?: boolean;
 }) {
   if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true">
-      <div className="absolute inset-0 animate-fade-in bg-black/60 backdrop-blur-sm" onClick={onClose} aria-hidden />
-      <div
-        className={cn(
-          "relative flex max-h-[85dvh] w-full animate-scale-in flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl",
-          wide ? "sm:max-w-2xl" : "sm:max-w-md",
-        )}
-      >
-        <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
-          <div>
-            <h2 className="text-base font-semibold">{title}</h2>
-            {subtitle && <p className="mt-0.5 text-xs text-muted">{subtitle}</p>}
+  return createPortal(
+    <div className="fixed inset-0 z-50 overflow-y-auto">
+      <div className="fixed inset-0 animate-fade-in bg-black/60 backdrop-blur-sm" onClick={onClose} aria-hidden />
+      <div className="relative flex min-h-full items-start justify-center p-4 sm:items-center sm:p-6">
+        <div
+          role="dialog"
+          aria-modal="true"
+          className={cn(
+            "relative my-auto flex max-h-[88dvh] w-full animate-scale-in flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl",
+            wide ? "sm:max-w-2xl" : "sm:max-w-md",
+          )}
+        >
+          <div className="h-1 w-full bg-gradient-to-r from-transparent via-primary/70 to-transparent" aria-hidden />
+          <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
+            <div>
+              <h2 className="text-base font-semibold">{title}</h2>
+              {subtitle && <p className="mt-0.5 text-xs text-muted">{subtitle}</p>}
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="grid size-8 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
+            >
+              <X className="size-4" aria-hidden />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="grid size-8 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
-          >
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M1 1l12 12M13 1L1 13" />
-            </svg>
-          </button>
+          <div className="overflow-y-auto px-5 py-4">{children}</div>
         </div>
-        <div className="overflow-y-auto px-5 py-4">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

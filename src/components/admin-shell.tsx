@@ -20,10 +20,11 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { ApiUser } from "@/lib/api";
 import { useTheme } from "@/lib/theme";
+import { clearSession, getStoredUser } from "@/lib/auth";
+import { useLogoutMutation } from "@/lib/api";
 import { cn } from "@/lib/utils";
-
-export const ADMIN_AUTH_KEY = "option-admin-auth";
 
 type NavItem = { href: string; label: string; icon: LucideIcon };
 
@@ -126,16 +127,28 @@ function ThemeToggle() {
 }
 
 function SidebarFooter({ onLogout, collapsed }: { onLogout: () => void; collapsed?: boolean }) {
+  const [user, setUser] = useState<ApiUser | null>(null);
+
+  useEffect(() => {
+    setUser(getStoredUser());
+  }, []);
+
+  const initials = (user?.name ?? "AD")
+    .split(" ")
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
   return (
     <div className="border-t border-border p-3">
       <div className={cn("flex items-center gap-3 rounded-xl bg-surface-2/60 p-2.5", collapsed && "flex-col gap-2 p-2")}>
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary to-[#6d28d9] text-xs font-bold text-primary-foreground">
-          AD
+          {initials}
         </span>
         {!collapsed && (
           <div className="min-w-0 flex-1 leading-tight">
-            <p className="truncate text-sm font-semibold">Admin</p>
-            <p className="truncate text-[11px] text-muted">admin@option.app</p>
+            <p className="truncate text-sm font-semibold">{user?.name ?? "Admin"}</p>
+            <p className="truncate text-[11px] text-muted">{user?.email ?? ""}</p>
           </div>
         )}
         <button
@@ -175,6 +188,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { theme } = useTheme();
+  const [logoutApi] = useLogoutMutation();
 
   useEffect(() => {
     setCollapsed(localStorage.getItem("option-admin-sidebar") === "collapsed");
@@ -189,7 +203,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }
 
   const logout = () => {
-    localStorage.removeItem(ADMIN_AUTH_KEY);
+    logoutApi().catch(() => {});
+    clearSession();
     router.push("/login");
   };
 

@@ -1,21 +1,93 @@
-import { ArrowLeft, Ban, Calendar, CreditCard, Mail, Package, Phone, ShieldCheck, User } from "lucide-react";
+"use client";
+
+import { ArrowLeft, Ban, Calendar, KeyRound, Loader2, Mail, Phone, PlayCircle, ShieldCheck, Smartphone, User } from "lucide-react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { Badge, Button, Card, CardHeader, PageHeader, Table, Td } from "@/components/ui/primitives";
-import { getPlanById, getUserById, userPayments } from "@/lib/mock-data";
-import { formatDate, formatDateTime, formatINR } from "@/lib/utils";
+import { useParams } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { Badge, Button, Card, CardHeader, EmptyState, Field, Input, Modal, PageHeader, Select } from "@/components/ui/primitives";
+import { useGetUserQuery, useSetUserStatusMutation, useUpdateUserMutation, type UserStatus } from "@/lib/api";
+import { formatDate, formatDateTime } from "@/lib/utils";
 
-const STATUS_TONE = { active: "success", suspended: "danger", inactive: "muted" } as const;
-const PAY_TONE = { success: "success", pending: "warning", failed: "danger", refunded: "info" } as const;
+const STATUS_TONE: Record<UserStatus, "success" | "danger" | "muted"> = {
+  active: "success",
+  suspended: "danger",
+  inactive: "muted",
+};
 
-export default async function UserDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const user = getUserById(id);
-  if (!user) notFound();
+const STATUS_LABEL: Record<UserStatus, string> = {
+  active: "Active",
+  suspended: "Suspended",
+  inactive: "Inactive",
+};
 
-  const plan = getPlanById(user.planId);
-  const payments = userPayments(user.id);
-  const totalSpent = payments.filter((p) => p.status === "success").reduce((s, p) => s + p.amount, 0);
+function apiError(err: unknown): string {
+  const e = err as { data?: { error?: { message?: string } }; error?: string };
+  return e?.data?.error?.message ?? e?.error ?? "Something went wrong";
+}
+
+export default function UserDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const { data, isLoading, isError } = useGetUserQuery(id, { refetchOnMountOrArgChange: true });
+  const [updateUser, { isLoading: updating }] = useUpdateUserMutation();
+  const [setStatus, { isLoading: statusLoading }] = useSetUserStatusMutation();
+  const [editOpen, setEditOpen] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const user = data?.user;
+  const stats = data?.stats;
+
+  async function onEdit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!user) return;
+    setFormError(null);
+    const fd = new FormData(e.currentTarget);
+    const status = String(fd.get("status")) as UserStatus;
+    try {
+      await updateUser({
+        id: user.id,
+        name: String(fd.get("name")),
+        email: String(fd.get("email")),
+        phone: String(fd.get("phone") ?? ""),
+      }).unwrap();
+      if (status !== user.status) {
+        await setStatus({ id: user.id, status }).unwrap();
+      }
+      setEditOpen(false);
+    } catch (err) {
+      setFormError(apiError(err));
+    }
+  }
+
+  async function toggleStatus() {
+    if (!user) return;
+    const next: UserStatus = user.status === "active" ? "suspended" : "active";
+    try {
+      await setStatus({ id: user.id, status: next }).unwrap();
+    } catch (err) {
+      alert(apiError(err));
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="grid place-items-center py-24">
+        <Loader2 className="size-6 animate-spin text-muted" aria-label="Loading user" />
+      </div>
+    );
+  }
+
+  if (isError || !user) {
+    return (
+      <div className="space-y-6">
+        <Link href="/users" className="inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-foreground">
+          <ArrowLeft className="size-4" aria-hidden /> Back to users
+        </Link>
+        <EmptyState icon={User} title="User not found" hint="This account may have been deleted." />
+      </div>
+    );
+  }
+
+  const memberDays = Math.max(1, Math.floor((Date.now() - +new Date(user.createdAt)) / 86400000));
 
   return (
     <div className="space-y-6">
@@ -26,7 +98,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
       <PageHeader
         title={user.name}
         subtitle={user.email}
-        action={<Badge tone={STATUS_TONE[user.status]}>{user.status}</Badge>}
+        action={<Badge tone={STATUS_TONE[user.status]}>{STATUS_LABEL[user.status]}</Badge>}
       />
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -39,16 +111,16 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
             <h2 className="mt-4 text-lg font-bold">{user.name}</h2>
             <p className="text-sm text-muted">{user.email}</p>
             <div className="mt-3 flex gap-2">
-              <Badge tone={STATUS_TONE[user.status]}>{user.status}</Badge>
-              {plan && <Badge tone="primary">{plan.title}</Badge>}
+              <Badge tone={STATUS_TONE[user.status]}>{STATUS_LABEL[user.status]}</Badge>
+              {user.isAdmin && <Badge tone="info">admin</Badge>}
             </div>
           </div>
           <dl className="divide-y divide-border/60 px-6">
             {[
               { icon: Mail, label: "Email", value: user.email },
-              { icon: Phone, label: "Phone", value: user.phone },
-              { icon: Calendar, label: "Joined", value: formatDate(user.joinedAt) },
-              { icon: ShieldCheck, label: "Last active", value: formatDateTime(user.lastActiveAt) },
+              { icon: Phone, label: "Phone", value: user.phone ?? "—" },
+              { icon: Calendar, label: "Joined", value: formatDate(user.createdAt) },
+              { icon: ShieldCheck, label: "Last login", value: user.lastLoginAt ? formatDateTime(user.lastLoginAt) : "Never" },
             ].map(({ icon: Icon, label, value }) => (
               <div key={label} className="flex items-center gap-3 py-3">
                 <Icon className="size-4 shrink-0 text-muted" aria-hidden />
@@ -61,11 +133,17 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
           </dl>
           <div className="border-t border-border p-4">
             <div className="flex gap-2">
-              <Button variant="outline" size="sm" className="flex-1">
+              <Button variant="outline" size="sm" className="flex-1" onClick={() => { setFormError(null); setEditOpen(true); }}>
                 <User className="size-3.5" aria-hidden /> Edit
               </Button>
-              <Button variant={user.status === "active" ? "danger" : "primary"} size="sm" className="flex-1">
-                {user.status === "active" ? <><Ban className="size-3.5" aria-hidden /> Suspend</> : "Activate"}
+              <Button
+                variant={user.status === "active" ? "danger" : "primary"}
+                size="sm"
+                className="flex-1"
+                disabled={statusLoading}
+                onClick={toggleStatus}
+              >
+                {user.status === "active" ? <><Ban className="size-3.5" aria-hidden /> Suspend</> : <><PlayCircle className="size-3.5" aria-hidden /> Activate</>}
               </Button>
             </div>
           </div>
@@ -73,82 +151,83 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
 
         {/* Right column */}
         <div className="space-y-4 lg:col-span-2">
-          {/* Active plan */}
-          <Card>
-            <CardHeader
-              title="Active package"
-              action={plan ? <Badge tone="primary">{plan.title}</Badge> : <Badge tone="muted">None</Badge>}
-            />
-            {plan ? (
-              <div className="grid gap-4 p-5 sm:grid-cols-3">
-                <div>
-                  <p className="text-xs text-muted">Plan</p>
-                  <p className="mt-1 text-sm font-semibold">{plan.title}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted">Price</p>
-                  <p className="mt-1 text-sm font-semibold">{formatINR(plan.price)}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted">Expires</p>
-                  <p className="mt-1 text-sm font-semibold">{user.planExpiresAt ? formatDate(user.planExpiresAt) : "—"}</p>
-                </div>
-                <div className="sm:col-span-3">
-                  <p className="text-xs text-muted">What's included</p>
-                  <ul className="mt-2 flex flex-wrap gap-1.5">
-                    {plan.points.map((pt) => (
-                      <li key={pt} className="rounded-full bg-surface-2 px-2.5 py-1 text-[11px] text-muted">
-                        {pt}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            ) : (
-              <p className="p-5 text-sm text-muted">This user doesn't have an active package.</p>
-            )}
-          </Card>
-
-          {/* Stats */}
+          {/* Account stats */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
             <Card className="p-4 min-[400px]:p-5">
-              <p className="text-xs text-muted">Total spent</p>
-              <p className="mt-1.5 text-xl font-bold min-[400px]:text-2xl">{formatINR(totalSpent)}</p>
+              <p className="text-xs text-muted">Active sessions</p>
+              <p className="mt-1.5 text-xl font-bold min-[400px]:text-2xl">{stats?.activeSessions ?? 0}</p>
             </Card>
             <Card className="p-4 min-[400px]:p-5">
-              <p className="text-xs text-muted">Transactions</p>
-              <p className="mt-1.5 text-xl font-bold min-[400px]:text-2xl">{payments.length}</p>
+              <p className="text-xs text-muted">Last session</p>
+              <p className="mt-1.5 text-sm font-bold min-[400px]:text-base">
+                {stats?.lastSessionAt ? formatDateTime(stats.lastSessionAt) : "—"}
+              </p>
             </Card>
             <Card className="p-4 min-[400px]:p-5">
               <p className="text-xs text-muted">Member for</p>
-              <p className="mt-1.5 text-xl font-bold min-[400px]:text-2xl">
-                {Math.max(1, Math.floor((Date.now() - +new Date(user.joinedAt)) / 86400000))}d
-              </p>
+              <p className="mt-1.5 text-xl font-bold min-[400px]:text-2xl">{memberDays}d</p>
             </Card>
           </div>
 
-          {/* Transaction history */}
+          {/* Security / account info */}
           <Card>
-            <CardHeader title="Transaction history" subtitle={`${payments.length} payments`} />
-            {payments.length === 0 ? (
-              <p className="p-8 text-center text-sm text-muted">No transactions yet.</p>
-            ) : (
-              <Table head={["Txn ID", "Plan", "Amount", "Method", "Status", "Date"]}>
-                {payments.map((p) => (
-                  <tr key={p.id} className="transition-colors hover:bg-surface-2/40">
-                    <Td className="font-mono text-xs">{p.txnId}</Td>
-                    <Td>{p.planTitle}</Td>
-                    <Td className="font-semibold">{formatINR(p.amount)}</Td>
-                    <Td className="capitalize text-muted">{p.method}</Td>
-                    <Td><Badge tone={PAY_TONE[p.status]}>{p.status}</Badge></Td>
-                    <Td className="text-muted">{formatDate(p.createdAt)}</Td>
-                  </tr>
-                ))}
-              </Table>
-            )}
+            <CardHeader title="Account & security" subtitle="Session and access details" />
+            <dl className="divide-y divide-border/60 px-6">
+              {[
+                { icon: Smartphone, label: "Status", value: STATUS_LABEL[user.status] },
+                { icon: KeyRound, label: "User ID", value: user.publicId ?? user.id },
+                { icon: Calendar, label: "Account created", value: formatDateTime(user.createdAt) },
+                { icon: ShieldCheck, label: "Admin access", value: user.isAdmin ? "Yes" : "No" },
+              ].map(({ icon: Icon, label, value }) => (
+                <div key={label} className="flex items-center gap-3 py-3">
+                  <Icon className="size-4 shrink-0 text-muted" aria-hidden />
+                  <div className="min-w-0 flex-1">
+                    <dt className="text-[11px] uppercase tracking-wider text-muted">{label}</dt>
+                    <dd className="truncate font-mono text-xs font-medium">{value}</dd>
+                  </div>
+                </div>
+              ))}
+            </dl>
+          </Card>
+
+          {/* Plans & billing placeholder until billing APIs exist */}
+          <Card>
+            <CardHeader title="Plans & billing" subtitle="Subscriptions and payments" />
+            <p className="p-8 text-center text-sm text-muted">
+              Plan and payment APIs are coming soon — this section will show subscriptions and transaction history.
+            </p>
           </Card>
         </div>
       </div>
+
+      {/* Edit modal */}
+      <Modal open={editOpen} onClose={() => setEditOpen(false)} title="Edit user" subtitle={user.email}>
+        <form className="space-y-4" onSubmit={onEdit}>
+          <Field label="Full name">
+            <Input name="name" defaultValue={user.name} required minLength={2} />
+          </Field>
+          <Field label="Email">
+            <Input name="email" type="email" defaultValue={user.email} required />
+          </Field>
+          <Field label="Phone">
+            <Input name="phone" defaultValue={user.phone ?? ""} placeholder="9876543210" />
+          </Field>
+          <Field label="Status">
+            <Select name="status" defaultValue={user.status}>
+              <option value="active">Active</option>
+              <option value="suspended">Suspended</option>
+              <option value="inactive">Inactive</option>
+            </Select>
+          </Field>
+          {formError && <p className="rounded-lg bg-danger/10 px-3 py-2 text-xs font-medium text-danger">{formError}</p>}
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="ghost" onClick={() => setEditOpen(false)}>Cancel</Button>
+            <Button type="submit" disabled={updating || statusLoading}>
+              {(updating || statusLoading) && <Loader2 className="size-4 animate-spin" aria-hidden />} Save changes
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

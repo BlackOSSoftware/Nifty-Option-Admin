@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV === "development";
+const apiOrigin = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4100";
 
 const contentSecurityPolicy = [
   "default-src 'self'",
@@ -8,7 +9,7 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data:",
   "font-src 'self'",
-  "connect-src 'self'",
+  `connect-src 'self' ${apiOrigin}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

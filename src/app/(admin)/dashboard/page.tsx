@@ -44,7 +44,7 @@ export default function DashboardPage() {
       />
 
       {/* Stat cards */}
-      <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard icon={Users} label="Total users" value={String(totalUsers)} hint={`${activeUsers} active`} tone="primary" />
         <StatCard icon={UserCheck} label="Paid plans" value={String(paidPlans)} hint="active subscriptions" tone="success" />
         <StatCard icon={CreditCard} label="Revenue" value={formatINR(monthRevenue)} hint={`${successPayments} successful payments`} tone="info" />

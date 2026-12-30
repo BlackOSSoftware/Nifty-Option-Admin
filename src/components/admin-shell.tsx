@@ -8,6 +8,8 @@ import {
   Menu,
   Moon,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings,
   ShieldCheck,
   Sun,
@@ -45,27 +47,32 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   },
 ];
 
-function Brand() {
+function Brand({ collapsed }: { collapsed?: boolean }) {
   return (
-    <div className="flex items-center gap-2.5">
-      <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-primary to-[#6d28d9] text-primary-foreground shadow-[0_8px_20px_-6px_var(--primary)]">
+    <div className={cn("flex items-center gap-2.5", collapsed && "justify-center gap-0")}>
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-primary to-[#6d28d9] text-primary-foreground shadow-[0_8px_20px_-6px_var(--primary)]">
         <ShieldCheck className="size-5" aria-hidden />
       </span>
-      <div className="leading-tight">
-        <p className="text-sm font-bold tracking-tight">Option Admin</p>
-        <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-muted">Console</p>
-      </div>
+      {!collapsed && (
+        <div className="leading-tight">
+          <p className="text-sm font-bold tracking-tight">Option Admin</p>
+          <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-muted">Console</p>
+        </div>
+      )}
     </div>
   );
 }
 
-function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+function NavLinks({ onNavigate, collapsed }: { onNavigate?: () => void; collapsed?: boolean }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Admin" className="space-y-6">
+    <nav aria-label="Admin" className={cn("space-y-6", collapsed && "space-y-4")}>
       {NAV_GROUPS.map((group) => (
         <div key={group.label}>
-          <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-muted/70">{group.label}</p>
+          {!collapsed && (
+            <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-muted/70">{group.label}</p>
+          )}
+          {collapsed && <div className="mx-auto mb-2 h-px w-8 bg-border" aria-hidden />}
           <ul className="space-y-1">
             {group.items.map(({ href, label, icon: Icon }) => {
               const active = pathname === href || pathname.startsWith(`${href}/`);
@@ -74,19 +81,25 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
                   <Link
                     href={href}
                     onClick={onNavigate}
+                    title={collapsed ? label : undefined}
+                    aria-label={collapsed ? label : undefined}
                     aria-current={active ? "page" : undefined}
                     className={cn(
                       "group relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
+                      collapsed && "justify-center px-0",
                       active
                         ? "bg-primary/12 text-primary"
                         : "text-muted hover:bg-surface-2 hover:text-foreground",
                     )}
                   >
-                    {active && (
+                    {active && !collapsed && (
                       <span className="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-primary" aria-hidden />
                     )}
+                    {active && collapsed && (
+                      <span className="absolute left-1 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-primary" aria-hidden />
+                    )}
                     <Icon className={cn("size-[18px] shrink-0 transition-transform duration-200", active && "scale-110")} aria-hidden />
-                    {label}
+                    {!collapsed && label}
                   </Link>
                 </li>
               );
@@ -112,17 +125,19 @@ function ThemeToggle() {
   );
 }
 
-function SidebarFooter({ onLogout }: { onLogout: () => void }) {
+function SidebarFooter({ onLogout, collapsed }: { onLogout: () => void; collapsed?: boolean }) {
   return (
     <div className="border-t border-border p-3">
-      <div className="flex items-center gap-3 rounded-xl bg-surface-2/60 p-2.5">
+      <div className={cn("flex items-center gap-3 rounded-xl bg-surface-2/60 p-2.5", collapsed && "flex-col gap-2 p-2")}>
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary to-[#6d28d9] text-xs font-bold text-primary-foreground">
           AD
         </span>
-        <div className="min-w-0 flex-1 leading-tight">
-          <p className="truncate text-sm font-semibold">Admin</p>
-          <p className="truncate text-[11px] text-muted">admin@option.app</p>
-        </div>
+        {!collapsed && (
+          <div className="min-w-0 flex-1 leading-tight">
+            <p className="truncate text-sm font-semibold">Admin</p>
+            <p className="truncate text-[11px] text-muted">admin@option.app</p>
+          </div>
+        )}
         <button
           type="button"
           onClick={onLogout}
@@ -137,28 +152,41 @@ function SidebarFooter({ onLogout }: { onLogout: () => void }) {
   );
 }
 
-function SidebarContent({ onNavigate, onLogout }: { onNavigate?: () => void; onLogout: () => void }) {
+function SidebarContent({ onNavigate, onLogout, collapsed }: { onNavigate?: () => void; onLogout: () => void; collapsed?: boolean }) {
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-16 shrink-0 items-center px-5">
+      <div className={cn("flex h-16 shrink-0 items-center", collapsed ? "justify-center px-2" : "px-5")}>
         <Link href="/dashboard" onClick={onNavigate} className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
-          <Brand />
+          <Brand collapsed={collapsed} />
         </Link>
       </div>
       <div className="flex-1 overflow-y-auto px-3 py-4">
-        <NavLinks onNavigate={onNavigate} />
+        <NavLinks onNavigate={onNavigate} collapsed={collapsed} />
       </div>
-      <SidebarFooter onLogout={onLogout} />
+      <SidebarFooter onLogout={onLogout} collapsed={collapsed} />
     </div>
   );
 }
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
   const router = useRouter();
   const { theme } = useTheme();
+
+  useEffect(() => {
+    setCollapsed(localStorage.getItem("option-admin-sidebar") === "collapsed");
+  }, []);
+
+  function toggleCollapsed() {
+    setCollapsed((prev) => {
+      const next = !prev;
+      localStorage.setItem("option-admin-sidebar", next ? "collapsed" : "expanded");
+      return next;
+    });
+  }
 
   const logout = () => {
     localStorage.removeItem(ADMIN_AUTH_KEY);
@@ -191,8 +219,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-border bg-surface/80 backdrop-blur lg:block">
-        <SidebarContent onLogout={logout} />
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 z-30 hidden border-r border-border bg-surface/80 backdrop-blur transition-[width] duration-300 ease-in-out lg:block",
+          collapsed ? "w-20" : "w-64",
+        )}
+      >
+        <SidebarContent onLogout={logout} collapsed={collapsed} />
       </aside>
 
       {/* Mobile topbar */}
@@ -244,13 +277,24 @@ export function AdminShell({ children }: { children: ReactNode }) {
       </div>
 
       {/* Main */}
-      <div className="lg:pl-64">
+      <div className={cn("transition-[padding] duration-300 ease-in-out", collapsed ? "lg:pl-20" : "lg:pl-64")}>
         {/* Desktop topbar */}
         <header className="sticky top-0 z-20 hidden h-16 items-center justify-between border-b border-border bg-background/80 px-8 backdrop-blur lg:flex">
-          <div className="flex items-center gap-2 text-sm">
-            <span className="text-muted">Admin</span>
-            <span className="text-muted/50">/</span>
-            <span className="font-medium">{pageTitle ?? "Console"}</span>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={toggleCollapsed}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className="grid size-9 place-items-center rounded-lg border border-border text-muted transition-all duration-200 hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+            >
+              {collapsed ? <PanelLeftOpen className="size-4" aria-hidden /> : <PanelLeftClose className="size-4" aria-hidden />}
+            </button>
+            <div className="flex items-center gap-2 text-sm">
+              <span className="text-muted">Admin</span>
+              <span className="text-muted/50">/</span>
+              <span className="font-medium">{pageTitle ?? "Console"}</span>
+            </div>
           </div>
           <div className="flex items-center gap-3">
             <span className="hidden items-center gap-1.5 rounded-full border border-success/30 bg-success/10 px-3 py-1 text-[11px] font-semibold text-success xl:inline-flex">

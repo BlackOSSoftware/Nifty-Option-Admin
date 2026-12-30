@@ -110,18 +110,18 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
           </Card>
 
           {/* Stats */}
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Card className="p-5">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+            <Card className="p-4 min-[400px]:p-5">
               <p className="text-xs text-muted">Total spent</p>
-              <p className="mt-1.5 text-2xl font-bold">{formatINR(totalSpent)}</p>
+              <p className="mt-1.5 text-xl font-bold min-[400px]:text-2xl">{formatINR(totalSpent)}</p>
             </Card>
-            <Card className="p-5">
+            <Card className="p-4 min-[400px]:p-5">
               <p className="text-xs text-muted">Transactions</p>
-              <p className="mt-1.5 text-2xl font-bold">{payments.length}</p>
+              <p className="mt-1.5 text-xl font-bold min-[400px]:text-2xl">{payments.length}</p>
             </Card>
-            <Card className="p-5">
+            <Card className="p-4 min-[400px]:p-5">
               <p className="text-xs text-muted">Member for</p>
-              <p className="mt-1.5 text-2xl font-bold">
+              <p className="mt-1.5 text-xl font-bold min-[400px]:text-2xl">
                 {Math.max(1, Math.floor((Date.now() - +new Date(user.joinedAt)) / 86400000))}d
               </p>
             </Card>

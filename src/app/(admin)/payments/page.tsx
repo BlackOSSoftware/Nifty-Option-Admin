@@ -1,11 +1,14 @@
 "use client";
 
 import { CreditCard, Download, Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Pagination } from "@/components/ui/pagination";
 import { Badge, Button, Card, EmptyState, Input, PageHeader, Select, Table, Td } from "@/components/ui/primitives";
 import { MOCK_PAYMENTS, MOCK_PLANS } from "@/lib/mock-data";
 import type { PaymentStatus } from "@/lib/types";
 import { formatDate, formatINR } from "@/lib/utils";
+
+const PAGE_SIZE = 10;
 
 const STATUS_TONE: Record<PaymentStatus, "success" | "warning" | "danger" | "info"> = {
   success: "success",
@@ -19,6 +22,7 @@ export default function PaymentsPage() {
   const [statusFilter, setStatusFilter] = useState<"all" | PaymentStatus>("all");
   const [planFilter, setPlanFilter] = useState("all");
   const [methodFilter, setMethodFilter] = useState("all");
+  const [page, setPage] = useState(1);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -40,6 +44,13 @@ export default function PaymentsPage() {
     };
   }, [filtered]);
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  useEffect(() => {
+    setPage(1);
+  }, [query, statusFilter, planFilter, methodFilter]);
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -53,18 +64,18 @@ export default function PaymentsPage() {
       />
 
       {/* Summary strip */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card className="p-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        <Card className="p-4 min-[400px]:p-5">
           <p className="text-xs text-muted">Transactions</p>
-          <p className="mt-1.5 text-2xl font-bold">{totals.count}</p>
+          <p className="mt-1.5 text-xl font-bold min-[400px]:text-2xl">{totals.count}</p>
         </Card>
-        <Card className="p-5">
+        <Card className="p-4 min-[400px]:p-5">
           <p className="text-xs text-muted">Successful</p>
-          <p className="mt-1.5 text-2xl font-bold text-success">{totals.success}</p>
+          <p className="mt-1.5 text-xl font-bold text-success min-[400px]:text-2xl">{totals.success}</p>
         </Card>
-        <Card className="p-5">
+        <Card className="p-4 min-[400px]:p-5">
           <p className="text-xs text-muted">Revenue (filtered)</p>
-          <p className="mt-1.5 text-2xl font-bold">{formatINR(totals.revenue)}</p>
+          <p className="mt-1.5 text-xl font-bold min-[400px]:text-2xl">{formatINR(totals.revenue)}</p>
         </Card>
       </div>
 
@@ -103,7 +114,7 @@ export default function PaymentsPage() {
           <EmptyState icon={CreditCard} title="No payments found" hint="Try adjusting your filters." />
         ) : (
           <Table head={["Transaction", "User", "Plan", "Amount", "Method", "Coupon", "Status", "Date"]}>
-            {filtered.map((p) => (
+            {paged.map((p) => (
               <tr key={p.id} className="transition-colors hover:bg-surface-2/40">
                 <Td>
                   <p className="font-mono text-xs font-medium">{p.txnId}</p>
@@ -122,6 +133,7 @@ export default function PaymentsPage() {
             ))}
           </Table>
         )}
+        <Pagination page={page} totalPages={totalPages} totalItems={filtered.length} pageSize={PAGE_SIZE} onPageChange={setPage} />
       </Card>
     </div>
   );

@@ -2,11 +2,14 @@
 
 import { Ban, CheckCircle2, Eye, MoreHorizontal, Package, Search, Trash2, UserCheck, UserX, Users } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Pagination } from "@/components/ui/pagination";
 import { Badge, Button, Card, EmptyState, Field, Input, Modal, PageHeader, Select, StatCard, Table, Td } from "@/components/ui/primitives";
 import { MOCK_PLANS, MOCK_USERS } from "@/lib/mock-data";
 import type { AdminUser, UserStatus } from "@/lib/types";
 import { cn, formatDate, formatINR } from "@/lib/utils";
+
+const PAGE_SIZE = 8;
 
 const STATUS_TONE: Record<UserStatus, "success" | "danger" | "muted"> = {
   active: "success",
@@ -23,6 +26,7 @@ export default function UsersPage() {
   const [editUser, setEditUser] = useState<AdminUser | null>(null);
   const [deleteUser, setDeleteUser] = useState<AdminUser | null>(null);
   const [assignUser, setAssignUser] = useState<AdminUser | null>(null);
+  const [page, setPage] = useState(1);
 
   const counts = useMemo(() => {
     const c = { all: users.length, active: 0, suspended: 0, inactive: 0 };
@@ -39,6 +43,13 @@ export default function UsersPage() {
       return u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q) || u.phone.includes(q);
     });
   }, [users, query, statusFilter, planFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  useEffect(() => {
+    setPage(1);
+  }, [query, statusFilter, planFilter]);
 
   function setStatus(id: string, status: UserStatus) {
     setUsers((prev) => prev.map((u) => (u.id === id ? { ...u, status } : u)));
@@ -62,7 +73,7 @@ export default function UsersPage() {
       <PageHeader title="Users" subtitle="Manage user accounts, plans and access" />
 
       {/* Analytics strip */}
-      <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard icon={Users} label="Total users" value={String(counts.all)} tone="primary" />
         <StatCard icon={UserCheck} label="Active" value={String(counts.active)} tone="success" />
         <StatCard icon={UserX} label="Suspended" value={String(counts.suspended)} tone="danger" />
@@ -76,14 +87,14 @@ export default function UsersPage() {
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
             <Input className="pl-9" placeholder="Search by name, email or phone…" value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
-          <div className="flex gap-2">
-            <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)} className="w-36">
+          <div className="grid grid-cols-2 gap-2 sm:flex">
+            <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)} className="w-full sm:w-36">
               <option value="all">All statuses</option>
               <option value="active">Active</option>
               <option value="suspended">Suspended</option>
               <option value="inactive">Inactive</option>
             </Select>
-            <Select value={planFilter} onChange={(e) => setPlanFilter(e.target.value)} className="w-40">
+            <Select value={planFilter} onChange={(e) => setPlanFilter(e.target.value)} className="w-full sm:w-40">
               <option value="all">All plans</option>
               {MOCK_PLANS.map((p) => (
                 <option key={p.id} value={p.id}>{p.title}</option>
@@ -97,7 +108,7 @@ export default function UsersPage() {
           <EmptyState icon={Users} title="No users found" hint="Try adjusting your search or filters." />
         ) : (
           <Table head={["User", "Plan", "Status", "Joined", "Last active", ""]}>
-            {filtered.map((u) => {
+            {paged.map((u) => {
               const plan = MOCK_PLANS.find((p) => p.id === u.planId);
               return (
                 <tr key={u.id} className="transition-colors hover:bg-surface-2/40">
@@ -195,6 +206,7 @@ export default function UsersPage() {
             })}
           </Table>
         )}
+        <Pagination page={page} totalPages={totalPages} totalItems={filtered.length} pageSize={PAGE_SIZE} onPageChange={setPage} />
       </Card>
 
       {/* Edit modal */}

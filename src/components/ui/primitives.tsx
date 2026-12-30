@@ -155,11 +155,11 @@ export function StatCard({
     info: "bg-info/12 text-info",
   };
   return (
-    <Card className="card-hover p-5">
+    <Card className="card-hover p-4 min-[400px]:p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-medium uppercase tracking-wider text-muted">{label}</p>
-          <p className="mt-2 text-2xl font-bold tracking-tight">{value}</p>
+          <p className="mt-2 text-xl font-bold tracking-tight min-[400px]:text-2xl">{value}</p>
           {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
         </div>
         <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", tones[tone])}>
@@ -175,7 +175,7 @@ export function StatCard({
 export function Table({ head, children }: { head: ReactNode[]; children: ReactNode }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[640px] text-left text-sm">
+      <table className="w-full min-w-[560px] text-left text-sm">
         <thead>
           <tr className="border-b border-border text-[11px] font-semibold uppercase tracking-wider text-muted">
             {head.map((h, i) => (
@@ -214,11 +214,11 @@ export function Modal({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6" role="dialog" aria-modal="true">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true">
       <div className="absolute inset-0 animate-fade-in bg-black/60 backdrop-blur-sm" onClick={onClose} aria-hidden />
       <div
         className={cn(
-          "relative flex max-h-[90dvh] w-full animate-scale-in flex-col overflow-hidden rounded-t-2xl border border-border bg-surface shadow-2xl sm:rounded-2xl",
+          "relative flex max-h-[85dvh] w-full animate-scale-in flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl",
           wide ? "sm:max-w-2xl" : "sm:max-w-md",
         )}
       >

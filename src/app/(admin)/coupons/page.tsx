@@ -1,13 +1,16 @@
 "use client";
 
 import { BadgePercent, Pencil, Plus, Power, Ticket, Trash2, Users } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Pagination } from "@/components/ui/pagination";
 import { Badge, Button, Card, EmptyState, Field, Input, Modal, PageHeader, Select, Table, Td } from "@/components/ui/primitives";
 import { MOCK_COUPONS } from "@/lib/mock-data";
 import type { Coupon } from "@/lib/types";
 import { formatDate, formatINR } from "@/lib/utils";
 
 type CouponForm = { code: string; type: "percent" | "flat"; value: string; maxUses: string; expiresAt: string };
+
+const PAGE_SIZE = 8;
 
 const emptyForm: CouponForm = { code: "", type: "percent", value: "", maxUses: "100", expiresAt: "" };
 
@@ -17,6 +20,7 @@ export default function CouponsPage() {
   const [editing, setEditing] = useState<Coupon | null>(null);
   const [form, setForm] = useState<CouponForm>(emptyForm);
   const [deleteCoupon, setDeleteCoupon] = useState<Coupon | null>(null);
+  const [page, setPage] = useState(1);
 
   function openCreate() {
     setEditing(null);
@@ -62,6 +66,13 @@ export default function CouponsPage() {
 
   const expired = (c: Coupon) => new Date(c.expiresAt).getTime() < Date.now();
 
+  const totalPages = Math.max(1, Math.ceil(coupons.length / PAGE_SIZE));
+  const paged = useMemo(() => coupons.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), [coupons, page]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [coupons.length]);
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -75,7 +86,7 @@ export default function CouponsPage() {
           <EmptyState icon={Ticket} title="No coupons yet" hint="Create a discount code for your users." />
         ) : (
           <Table head={["Code", "Discount", "Usage", "Expires", "Status", ""]}>
-            {coupons.map((c) => {
+            {paged.map((c) => {
               const isExpired = expired(c);
               const exhausted = c.usedCount >= c.maxUses;
               return (
@@ -127,6 +138,7 @@ export default function CouponsPage() {
             })}
           </Table>
         )}
+        <Pagination page={page} totalPages={totalPages} totalItems={coupons.length} pageSize={PAGE_SIZE} onPageChange={setPage} />
       </Card>
 
       {/* Create / edit modal */}

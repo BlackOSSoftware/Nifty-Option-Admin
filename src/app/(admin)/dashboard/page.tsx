@@ -17,7 +17,7 @@ export default function DashboardPage() {
   const activePlans = (plansData?.plans ?? []).filter((p) => p.status === "active").slice(0, 5);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 overflow-x-hidden">
       <PageHeader
         title="Dashboard"
         subtitle="Platform overview and key metrics"

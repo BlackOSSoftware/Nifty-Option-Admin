@@ -1,0 +1,270 @@
+"use client";
+
+import {
+  BadgePercent,
+  CreditCard,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Moon,
+  Package,
+  Settings,
+  ShieldCheck,
+  Sun,
+  Users,
+  X,
+  type LucideIcon,
+} from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useTheme } from "@/lib/theme";
+import { cn } from "@/lib/utils";
+
+export const ADMIN_AUTH_KEY = "option-admin-auth";
+
+type NavItem = { href: string; label: string; icon: LucideIcon };
+
+const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
+  {
+    label: "Overview",
+    items: [{ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }],
+  },
+  {
+    label: "Manage",
+    items: [
+      { href: "/users", label: "Users", icon: Users },
+      { href: "/plans", label: "Plans", icon: Package },
+      { href: "/payments", label: "Payments", icon: CreditCard },
+      { href: "/coupons", label: "Coupons", icon: BadgePercent },
+    ],
+  },
+  {
+    label: "System",
+    items: [{ href: "/settings", label: "Settings", icon: Settings }],
+  },
+];
+
+function Brand() {
+  return (
+    <div className="flex items-center gap-2.5">
+      <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-primary to-[#6d28d9] text-primary-foreground shadow-[0_8px_20px_-6px_var(--primary)]">
+        <ShieldCheck className="size-5" aria-hidden />
+      </span>
+      <div className="leading-tight">
+        <p className="text-sm font-bold tracking-tight">Option Admin</p>
+        <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-muted">Console</p>
+      </div>
+    </div>
+  );
+}
+
+function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+  const pathname = usePathname();
+  return (
+    <nav aria-label="Admin" className="space-y-6">
+      {NAV_GROUPS.map((group) => (
+        <div key={group.label}>
+          <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-muted/70">{group.label}</p>
+          <ul className="space-y-1">
+            {group.items.map(({ href, label, icon: Icon }) => {
+              const active = pathname === href || pathname.startsWith(`${href}/`);
+              return (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    onClick={onNavigate}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "group relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
+                      active
+                        ? "bg-primary/12 text-primary"
+                        : "text-muted hover:bg-surface-2 hover:text-foreground",
+                    )}
+                  >
+                    {active && (
+                      <span className="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-primary" aria-hidden />
+                    )}
+                    <Icon className={cn("size-[18px] shrink-0 transition-transform duration-200", active && "scale-110")} aria-hidden />
+                    {label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+function ThemeToggle() {
+  const { theme, toggleTheme } = useTheme();
+  return (
+    <button
+      type="button"
+      onClick={toggleTheme}
+      aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+      className="grid size-9 place-items-center rounded-lg border border-border bg-surface text-muted transition-all duration-200 hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+    >
+      {theme === "dark" ? <Sun className="size-4" aria-hidden /> : <Moon className="size-4" aria-hidden />}
+    </button>
+  );
+}
+
+function SidebarFooter({ onLogout }: { onLogout: () => void }) {
+  return (
+    <div className="border-t border-border p-3">
+      <div className="flex items-center gap-3 rounded-xl bg-surface-2/60 p-2.5">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary to-[#6d28d9] text-xs font-bold text-primary-foreground">
+          AD
+        </span>
+        <div className="min-w-0 flex-1 leading-tight">
+          <p className="truncate text-sm font-semibold">Admin</p>
+          <p className="truncate text-[11px] text-muted">admin@option.app</p>
+        </div>
+        <button
+          type="button"
+          onClick={onLogout}
+          aria-label="Logout"
+          title="Logout"
+          className="grid size-8 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-danger/12 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+        >
+          <LogOut className="size-4" aria-hidden />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function SidebarContent({ onNavigate, onLogout }: { onNavigate?: () => void; onLogout: () => void }) {
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex h-16 shrink-0 items-center px-5">
+        <Link href="/dashboard" onClick={onNavigate} className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
+          <Brand />
+        </Link>
+      </div>
+      <div className="flex-1 overflow-y-auto px-3 py-4">
+        <NavLinks onNavigate={onNavigate} />
+      </div>
+      <SidebarFooter onLogout={onLogout} />
+    </div>
+  );
+}
+
+export function AdminShell({ children }: { children: ReactNode }) {
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const pathname = usePathname();
+  const router = useRouter();
+  const { theme } = useTheme();
+
+  const logout = () => {
+    localStorage.removeItem(ADMIN_AUTH_KEY);
+    router.push("/login");
+  };
+
+  useEffect(() => {
+    setDrawerOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    closeButtonRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setDrawerOpen(false);
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [drawerOpen]);
+
+  const pageTitle = NAV_GROUPS.flatMap((g) => g.items).find(
+    (i) => pathname === i.href || pathname.startsWith(`${i.href}/`),
+  )?.label;
+
+  return (
+    <div className="min-h-dvh">
+      {/* Desktop sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-border bg-surface/80 backdrop-blur lg:block">
+        <SidebarContent onLogout={logout} />
+      </aside>
+
+      {/* Mobile topbar */}
+      <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-border bg-background/85 px-4 backdrop-blur lg:hidden">
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          aria-label="Open menu"
+          aria-expanded={drawerOpen}
+          className="grid size-10 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+        >
+          <Menu className="size-5" aria-hidden />
+        </button>
+        <Link href="/dashboard" className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
+          <Brand />
+        </Link>
+        <div className="ml-auto flex items-center gap-2">
+          <ThemeToggle />
+        </div>
+      </header>
+
+      {/* Mobile drawer */}
+      <div className={cn("fixed inset-0 z-40 lg:hidden", drawerOpen ? "" : "pointer-events-none")} inert={!drawerOpen}>
+        <div
+          className={cn("absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity motion-reduce:transition-none", drawerOpen ? "opacity-100" : "opacity-0")}
+          onClick={() => setDrawerOpen(false)}
+          aria-hidden
+        />
+        <aside
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation"
+          className={cn(
+            "absolute inset-y-0 left-0 w-72 max-w-[85vw] border-r border-border bg-surface shadow-2xl transition-transform duration-300 motion-reduce:transition-none",
+            drawerOpen ? "translate-x-0" : "-translate-x-full",
+          )}
+        >
+          <button
+            ref={closeButtonRef}
+            type="button"
+            onClick={() => setDrawerOpen(false)}
+            aria-label="Close menu"
+            className="absolute right-3 top-4 z-10 grid size-9 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-foreground"
+          >
+            <X className="size-5" aria-hidden />
+          </button>
+          <SidebarContent onNavigate={() => setDrawerOpen(false)} onLogout={logout} />
+        </aside>
+      </div>
+
+      {/* Main */}
+      <div className="lg:pl-64">
+        {/* Desktop topbar */}
+        <header className="sticky top-0 z-20 hidden h-16 items-center justify-between border-b border-border bg-background/80 px-8 backdrop-blur lg:flex">
+          <div className="flex items-center gap-2 text-sm">
+            <span className="text-muted">Admin</span>
+            <span className="text-muted/50">/</span>
+            <span className="font-medium">{pageTitle ?? "Console"}</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="hidden items-center gap-1.5 rounded-full border border-success/30 bg-success/10 px-3 py-1 text-[11px] font-semibold text-success xl:inline-flex">
+              <span className="size-1.5 animate-pulse rounded-full bg-success" aria-hidden />
+              All systems live
+            </span>
+            <ThemeToggle />
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <div key={pathname} className="animate-fade-up">{children}</div>
+        </main>
+      </div>
+    </div>
+  );
+}

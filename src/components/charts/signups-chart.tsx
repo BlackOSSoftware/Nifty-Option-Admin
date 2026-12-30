@@ -18,8 +18,8 @@ export function SignupsChart({ data }: { data: Datum[] }) {
   const barW = Math.min(56, slot * 0.55);
 
   return (
-    <div className="relative">
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="New signups bar chart">
+    <div className="relative w-full overflow-hidden">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label="New signups bar chart" preserveAspectRatio="xMidYMid meet">
         <defs>
           <linearGradient id="signupGrad" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.95" />

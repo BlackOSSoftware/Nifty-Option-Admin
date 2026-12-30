@@ -83,7 +83,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Recent users + quick stats */}
-          <div className="grid gap-3 sm:gap-4 lg:grid-cols-3">
+          <div className="grid gap-3 sm:gap-4 lg:grid-cols-3 overflow-hidden">
             <Card className="lg:col-span-2">
               <CardHeader
                 title="Recent users"

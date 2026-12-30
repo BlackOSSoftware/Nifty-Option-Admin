@@ -39,7 +39,7 @@ export default function DashboardPage() {
       ) : (
         <>
           {/* Stat cards */}
-          <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          <div className="stagger grid grid-cols-2 gap-2 sm:gap-3 md:gap-4 xl:grid-cols-4">
             <StatCard icon={Users} label="Total users" value={String(d.users.total)} hint={`${d.users.newThisWeek} new this week`} tone="primary" />
             <StatCard icon={UserCheck} label="Active users" value={String(d.users.active)} hint={`${d.users.inactive} inactive`} tone="success" />
             <StatCard icon={Package} label="Active plans" value={String(d.plans.active)} hint={`${d.plans.total} total plans`} tone="info" />
@@ -47,7 +47,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Signups chart + plans */}
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid gap-3 sm:gap-4 lg:grid-cols-3">
             <Card className="lg:col-span-2">
               <CardHeader title="New signups" subtitle="User registrations over the last 14 days" />
               <div className="p-5">
@@ -83,7 +83,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Recent users + quick stats */}
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid gap-3 sm:gap-4 lg:grid-cols-3">
             <Card className="lg:col-span-2">
               <CardHeader
                 title="Recent users"

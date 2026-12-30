@@ -165,9 +165,9 @@ export function StatCard({
 export function Table({ head, children }: { head: ReactNode[]; children: ReactNode }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[560px] text-left text-sm">
+      <table className="w-full min-w-[480px] text-left text-sm">
         <thead>
-          <tr className="border-b border-border text-[11px] font-semibold uppercase tracking-wider text-muted">
+          <tr className="border-b border-border text-[10px] font-semibold uppercase tracking-wider text-muted">
             {head.map((h, i) => (
               <th key={i} className="px-5 py-3 first:pl-5 last:pr-5">
                 {h}
@@ -182,7 +182,7 @@ export function Table({ head, children }: { head: ReactNode[]; children: ReactNo
 }
 
 export function Td({ className, children }: { className?: string; children: ReactNode }) {
-  return <td className={cn("px-5 py-3.5 align-middle first:pl-5 last:pr-5", className)}>{children}</td>;
+  return <td className={cn("px-4 py-3 align-middle first:pl-4 last:pr-4 text-xs sm:text-sm sm:px-5 sm:first:pl-5 sm:last:pr-5", className)}>{children}</td>;
 }
 
 /* ---------------- Modal ---------------- */

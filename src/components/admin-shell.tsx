@@ -274,7 +274,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           aria-modal="true"
           aria-label="Navigation"
           className={cn(
-            "absolute inset-y-0 left-0 w-72 max-w-[85vw] border-r border-border bg-surface shadow-2xl transition-transform duration-300 motion-reduce:transition-none",
+            "absolute inset-y-0 left-0 w-72 max-w-[95vw] border-r border-border bg-surface shadow-2xl transition-transform duration-300 motion-reduce:transition-none",
             drawerOpen ? "translate-x-0" : "-translate-x-full",
           )}
         >
@@ -320,7 +320,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main className="mx-auto w-full max-w-7xl px-3 py-5 sm:px-4 sm:py-6 md:px-6 lg:px-8 lg:py-8">
           <div key={pathname} className="animate-fade-up">{children}</div>
         </main>
       </div>
